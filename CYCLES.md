@@ -21,3 +21,14 @@ Implementation:
 I moved the cpu_reserved increment and the peak_cpu check into on_dispatch and left on_start responsible for incrementing the started counter.
 I ran the cargo test again and the results were 15 passed, 2 failed, 1 ignored compared to the previous test before any changes which consisted of 11 passed and 6 failed. The bad_policy, budget_wait, wake and cpu_budget_limits_expensive_tasks test are now passing. Some new errors did arise though like the procedure_follows_a_scheduled_arrival_time test was previously passing but now fails Id have to investigate further to identify the root cause. The budget is also properly reflected in the terminal when a job is dispatched. For now the change has resolved the budget reservation problem 
 
+Cycle 2: - Premature Shutdown 
+
+Attempt: 
+For the second cycle I focused on fixing the premature shutdown problem. I addressed the should_stop function I noticed that the condition e && (z || d) allows the manager to stop even if the producer has not finished submitting jobs.My initial thought was to remove d from the condition altogether and only keep e && zz since those are the two conditions the client actually needs.
+
+
+Consulation: 
+I learned that even though we no longer need the Counters parameters we should keep it because the function is alled from engine.rs which we are not supposed to modify, instead we can renamte it to _c.
+
+Implementation: 
+I removed the declaration of d and simplified the return condition to e&&z. After applying these changes I ran the test again and the results were great. Results showed that 17 passed 0 failed and 1 ignored. Meaning both of the previously failed test are no passing as well. All the tests are passing now but the program still has several short comings which shows that the current tests are not sufficient to properly test the full scope of what the client needs. For example we still need to address the issue of workers executing jobs sequentially. I will likely have to implement new tests to properly ensure all requirements are being met 
