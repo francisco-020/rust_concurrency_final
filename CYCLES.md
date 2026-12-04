@@ -32,3 +32,30 @@ I learned that even though we no longer need the Counters parameters we should k
 
 Implementation: 
 I removed the declaration of d and simplified the return condition to e&&z. After applying these changes I ran the test again and the results were great. Results showed that 17 passed 0 failed and 1 ignored. Meaning both of the previously failed test are no passing as well. All the tests are passing now but the program still has several short comings which shows that the current tests are not sufficient to properly test the full scope of what the client needs. For example we still need to address the issue of workers executing jobs sequentially. I will likely have to implement new tests to properly ensure all requirements are being met 
+
+Cycle 3 - Worker Concurrency 
+
+Attempt: 
+We know that all 17 active tests are passing but I still see several issues with the program. One of them being jobs executing sequentially despite having eight workers. My plan is to submit eight IO jobs simultaneously and examine whether their execution times overlap. Each job costs 10 budget units meaning all eight jobs should fit within our constraints of 8/8 workers required and 80/10 budget 
+
+Consulation - Testing
+
+I was thinking I can test whether the program finishes within a certain number of milliseconds, but that would not be reliable because different computers have different performance capabilities. Knowing that I think checking the actual start and finish timestamps of each job is the way to go. If one job starts before another finishes, their executions times overlap. This provides stronger evidence of concurrent execution without relying on an arbitrary performance threshold. 
+
+Implementation: 
+
+I added a new test called workers_execute_jobs_concurrently to test.rs I used nested loops to compare the start and finish times of every unique pair of jobs and check if their execution times overlap. After running the tests I got the following results: 17 passed 1 failed and 1 ignored. The new implemented test was the only one that failed which is what I was already expecting. This shows that worker 7 executed all eight jobs by itself. The first job started at 16ms and the last job finished at 176ms, even though all eight worker slots and 80 budget units were reserved only one worker was actually executing jobs. This also confirmed that the original tests were not sufficient to verify all of the clients requirements.
+
+Attempt: - Fixing Concurrency 
+
+Now that I confirmed my initial thoughts of the problem by creating the new tests I went back to the solution.rs file to attempt and solve the run_worker issues. I believe the issue is that mutex is preventing the other workers from receiving jobs while one worker is executing a job. 
+
+Consultation: - Mutex: 
+
+I learned that because the receiver is locked inside the while let condition, the mutex guard remains alive throughout the whole loop body. This means that the mutex is still locked even while the job is executing. Removing the mutex entirely will introduce other problems since the workers shre the same received I instead just want to limit the scope of the mutex so that it is released immediatley after receiving a job. This should allow the other workers to receive their own jobs while the first worker is still executing. 
+
+
+Implementation: - Mutex Fix: 
+
+What I ended up doing was replacing the while let with a regular loop and creating a separate scope where the worker receives the job this way the mutex gets released once the job is received instead of holding onto it throughout the entire execution of the job. Everything else in the function stayed the same. I ran my individual test again and this time it passed going through the terminal output I could actually see all 8 workers being used and jobs were starting before other jobs had finished. Previously worker 7 was doing all the work and the last job finished at 176ms compared to now where the last job finished at 49ms which is roughly a 72% improvement in completion time. Of course this is only one run and Id probably need to run more tests to get a more accurate comparison. I then ran all the tests again and got 18 passed, 0 failed and 1 ignored with an execution time of 0.33 seconds so nothing from my previous changes appears to have been affected. This proved why additional tests were needed since all the original tests were passing despite the program still having issues. I also didnt realize how much the scope of a mutex could affect performance until I tested it myself.
+

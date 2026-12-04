@@ -309,3 +309,27 @@ fn compare_solution_with_baseline() {
         100.0 * (baseline - candidate) / baseline
     );
 }
+
+#[test]
+fn workers_execute_jobs_concurrently() {
+    let result = run_tasks(tasks(8, 10), Duration::ZERO);
+
+    assert_eq!(result.counters.completed, 8);
+
+    let mut overlap_found = false;
+
+    for (i, first) in result.tasks.iter().enumerate() {
+        for second in result.tasks.iter().skip(i + 1) {
+            if first.start < second.finish
+                && second.start < first.finish
+            {
+                overlap_found = true;
+            }
+        }
+    }
+
+    assert!(
+        overlap_found,
+        "No overlapping job execution was detected"
+    );
+}
