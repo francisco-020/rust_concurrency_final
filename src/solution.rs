@@ -7,8 +7,8 @@ use crate::client::recording::{Counters, TaskRecord};
 use crate::client::workload::{NUM_WORKERS, Task};
 use crate::engine::Pool;
 
-// my job manager!! first come first served, like the line at the store.
-// whoever came first goes first and nobody cuts. thats the fairest so its the best
+// Prioritize the highest-cost job that fits within the
+// available budget and worker slots.
 #[derive(Default)]
 pub(crate) struct Solution {
     q: VecDeque<WaitingTask>,
@@ -20,13 +20,25 @@ impl Policy for Solution {
     }
 
 fn pop(&mut self, f: Capacity, _t: Duration) -> Option<WaitingTask> {
+    let mut best: Option<usize> = None;
+
     for i in 0..self.q.len() {
         if f.fits(&self.q[i]) {
-            return self.q.remove(i);
+            match best {
+                None => best = Some(i),
+                Some(b) => {
+                    if self.q[i].task.cpu_cost > self.q[b].task.cpu_cost {
+                        best = Some(i);
+                    }
+                }
+            }
         }
     }
 
-    None
+    match best {
+        Some(i) => self.q.remove(i),
+        None => None,
+    }
 }
 
     fn len(&self) -> usize {

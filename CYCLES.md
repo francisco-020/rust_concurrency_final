@@ -25,7 +25,7 @@ I ran the cargo test again and the results were 15 passed, 2 failed, 1 ignored c
 Cycle 2: - Premature Shutdown 
 
 Attempt: 
-For the second cycle I focused on fixing the premature shutdown problem. I addressed the should_stop function I noticed that the condition e && (z || d) allows the manager to stop even if the producer has not finished submitting jobs.My initial thought was to remove d from the condition altogether and only keep e && zz since those are the two conditions the client actually needs.
+For the second cycle I focused on fixing the premature shutdown problem. I addressed the should_stop function I noticed that the condition e && (z || d) allows the manager to stop even if the producer has not finished submitting jobs.My initial thought was to remove d from the condition altogether and only keep e && z since those are the two conditions the client actually needs.
 
 
 Consulation: 
@@ -37,7 +37,7 @@ I removed the declaration of d and simplified the return condition to e&&z. Afte
 Cycle 3 - Worker Concurrency 
 
 Attempt: 
-We know that all 17 active tests are passing but I still see several issues with the program. One of them being jobs executing sequentially despite having eight workers. My plan is to submit eight IO jobs simultaneously and examine whether their execution times overlap. Each job costs 10 budget units meaning all eight jobs should fit within our constraints of 8/8 workers required and 80/10 budget 
+We know that all 17 active tests are passing but I still see several issues with the program. One of them being jobs executing sequentially despite having eight workers. My plan is to submit eight IO jobs simultaneously and examine whether their execution times overlap. Each job costs 10 budget units meaning all eight jobs should fit within our constraints of 8/8 workers required and 80/100 budget 
 
 Consulation 
 
@@ -86,4 +86,27 @@ Solution: 39.001s
 Time saved: 2.71%
 
 The improvement was not as big as I was expeting but I still managed to save a little over a second. Towards the end of the output I noticed that most of the remaining jobs being dispateched were CPU jobs. There were several instances where 6 workers were available and 30 budget units were still available but not other job could fit it. This might be because allowing cheaper jobs to get ahead we are leaving too many expensive jobs towards the end of the workload and hurting overall performance. Ill have to try to experiment with another approach that takes this into consideration if see if that yields better results.
+
+
+Cycle 5 - Best Fit Scheduling 
+
+Attempt: 
+
+With this approach I wanted to try and see what would happend if I prioritized the more expensive jobs indtead. I wanted to do this because what if I could get more CPU jobs out of the way earlier so that I could avoid a bunch of them left towards the end where only two workers can be used at a time. 
+
+Consultation: 
+
+I decided to try a Best Fit approach where instead of returning the first job that fits I go through the queue and select the most expensive job that fits within the available budget. I can still dispatch IO josb when CPU jobs dont fit. One concern with this approach is that I could now be delaying IO jobs instead but I wanted to see what the results would look like
+
+
+Implementation: 
+
+I modified the pop functoin again and added a variable called best which keeps track of the index of the most expensive job that fits. If another job with a higher cost is found I just update the best once I finish going through the queue I removed and return that job. 
+
+Benchmark results: 40.376s
+Solution: 37.375s
+Time saved: 7.43%
+
+The improvement was bigger than the previous attempt. Going through the output I also noticed that at the end of the workload most of the remaining jobs were IO jobs and all 8 workers were being used at several points instead of just two like in the previous improvement. Im also wondering if taking the duration of the time into consideration could improve the scheduling further since task 995 had a duration of 1459ms and was the last job to finish. But I think I'll stick with this approach since it gave me a decent improvement. A limitation of my benchmark is that each comparison generates a different workload. The baseline and solution run the same jobs within each comparison but I still cant guarantee that the Best Fit will always outperform First Fit. 
+
 
