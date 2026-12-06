@@ -110,3 +110,40 @@ Time saved: 7.43%
 The improvement was bigger than the previous attempt. Going through the output I also noticed that at the end of the workload most of the remaining jobs were IO jobs and all 8 workers were being used at several points instead of just two like in the previous improvement. Im also wondering if taking the duration of the time into consideration could improve the scheduling further since task 995 had a duration of 1459ms and was the last job to finish. But I think I'll stick with this approach since it gave me a decent improvement. A limitation of my benchmark is that each comparison generates a different workload. The baseline and solution run the same jobs within each comparison but I still cant guarantee that the Best Fit will always outperform First Fit. 
 
 
+Step 3: Discourse
+
+Manauri Rodriguez
+
+His approach: 
+
+He fixed the budget reservation, worker concurrency and premature shutdown issues similarly to me. He implemented First Fit and then experimented with an aging system to prevent jobs from waiting too long. His benchmark results were worse with aging so he decided to revert back to First Fit.
+
+Feedback I gave him: 
+
+I found his aging approach interesting since I also noticed that CPU jobs were being disadvantaged with First Fit. I would suggest trying to prioritize the most expensive job that fits since I got better results with that approach. I also think running more benchmarks would help since the workloads are randomly generated.
+
+Feedback on my approach: 
+
+Manauri mentioned how prioritizing CPU jobs could introduce the opposite problem I had with First Fit. where now the IO jobs are being left behind. Taking into consideration how long each job has been waiting alonside its cost could help prevent this. I found this interesting since I mainly focused on the overall completion time rather than how long indiviaul jobs were waiting.
+
+Cesar Lopez: 
+
+His approach: 
+
+
+He fixed the three main issues and used worker activity charts to visualize the results throughout his cycles. He experimented with First Fit but noticed that CPU jobs were being left behind. His final approach uses two separate queues that prioritize CPU jobs and achieved a 9.22% improvement.
+
+Feedback I gave him:
+
+I liked his use of charts and found his two queue approach pretty similar to mine since we both prioritize CPU jobs. I suggested checking for overlapping execution times in his concurrency test instead of relying on a fixed time limit since performance can vary depending on the computer.
+
+
+Feedback on my approach: 
+
+A suggestion Cesar gave me is to run each benchmark several times and calculate an average since the workloads are randomly generated. This would give me a better idea of how consistent my improvements actually are. Another suggestion he gave me was to prioritize longer jobs earlier which is something I had briefly considered towards the end of cycle 5 but didnt get around to implementing.
+
+
+Step 4: Reflections 
+
+This project was a little challenging because it is on concurrency and we had been going over it in class but it was one of the harder topics that I think we covered. Breaking down the problems and fixing them one by one was what made it more manageable. This project also showed how important it is to make sure you create tests for all the needs of the client because we had gotten to a point where all tests were passing but the program was still not meeting all the requirements of the client. If I had more time Id like to experiment with job duration and waiting time when deciding which jobs to dispatch. Id also run more benchmarks and compare the average results instead of relying on individual runs. Overall I feel more comfortable with concurrency than I did before and I think working through the cycles helped me actually understand the problems rather than just focusing on getting the program to work.
+
